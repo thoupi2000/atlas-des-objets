@@ -1,6 +1,8 @@
 import { renderPng } from './png.js';
 import { drawPanorama } from './panoramas.js?v=panoramas-zip';
 
+const walkmanUrl = 'https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Walkman%20Sony.png';
+
 const planches = [
   { id: "walkman-sony", titre: "Walkman Sony", categorie: "audio" },
   { id: "nokia-croquis", titre: "Nokia 3310 · Croquis", categorie: "mobile" },
@@ -15,40 +17,13 @@ const planches = [
   { id: "croquis", nomFichier: "croquis-airpods", titre: "AirPods 5 · Croquis coté", categorie: "audio" }
 ];
 
-const remoteMasters = {
-  "walkman-sony": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Walkman%20Sony.png",
-  "croquis": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/AirPods%205%20croquis.png",
-  "airpods": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/AirPods%205.png",
-  "iphone": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/iPhone.png",
-  "dualsense": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Manette%20DualSense.png",
-  "xbox": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Manette%20Xbox%20One.png",
-  "nokia-3310": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Nokia%203310.png",
-  "sonic": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Sonic.png",
-  "ps-one": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Sony%20PS%20one%20Slim.png",
-  "porsche": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Porsche.png",
-  "nokia-croquis": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Nokia%203310%20Croquis.png?v=profils-alignes-8k"
-};
-const remotePanoramas = {
-  "walkman-sony": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Walkman%20Sony.png",
-  "airpods": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/AirPods%205.png",
-  "croquis": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/AirPods-5.png",
-  "dualsense": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Manette%20DualSense.png",
-  "xbox": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Manette%20Xbox%20One.png",
-  "nokia-croquis": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Nokia%203310%20Croquis.png?v=profils-alignes",
-  "nokia-3310": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Nokia%203310.png",
-  "porsche": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Porsche.png",
-  "sonic": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Sonic.png",
-  "ps-one": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Sony%20PS-One%20Slim.png",
-  "iphone": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/iPhone.png"
-};
-
 const gallery = document.querySelector('#gallery');
 const dialog = document.querySelector('dialog');
 const viewport = dialog.querySelector('.viewport');
 const image = document.querySelector('#large-image');
 const zoom = document.querySelector('#zoom');
 const filters = [...document.querySelectorAll('[data-filter]')];
-const path = ({ id }) => remoteMasters[id];
+const path = ({ id }) => 'planches/' + id + '.webp?v=optimise-20261206';
 
 const hero = document.querySelector('.hero-image');
 const heroStorageKey = 'atlas-preview:last-featured';
@@ -147,14 +122,42 @@ function downloadName(planche, format) {
   return `fond-ecran-${planche.nomFichier ?? planche.id}-${format.id}.png`;
 }
 
+const remoteMasters = {
+  "walkman-sony": walkmanUrl,
+  "croquis": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/AirPods%205%20croquis.png",
+  "airpods": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/AirPods%205.png",
+  "iphone": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/iPhone.png",
+  "dualsense": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Manette%20DualSense.png",
+  "xbox": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Manette%20Xbox%20One.png",
+  "nokia-3310": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Nokia%203310.png",
+  "sonic": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Sonic.png",
+  "ps-one": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Sony%20PS%20one%20Slim.png",
+  "porsche": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Porsche.png",
+  "nokia-croquis": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Nokia%203310%20Croquis.png?v=profils-alignes-8k"
+};
+const remotePanoramas = {
+  "walkman-sony": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Walkman%20Sony.png",
+  "airpods": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/AirPods%205.png",
+  "croquis": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/AirPods-5.png",
+  "dualsense": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Manette%20DualSense.png",
+  "xbox": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Manette%20Xbox%20One.png",
+  "nokia-croquis": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Nokia%203310%20Croquis.png?v=profils-alignes",
+  "nokia-3310": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Nokia%203310.png",
+  "porsche": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Porsche.png",
+  "sonic": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Sonic.png",
+  "ps-one": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Sony%20PS-One%20Slim.png",
+  "iphone": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/iPhone.png"
+};
+
 async function preparePng(planche, format) {
-  const sources = format.panorama ? remotePanoramas : remoteMasters;
-  const response = await fetch(sources[planche.id], { signal: AbortSignal.timeout(60000) });
+  const panoramaSource = remotePanoramas[planche.id];
+  const sourceUrl = (format.panorama && panoramaSource) || remoteMasters[planche.id];
+  const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(60000) });
   if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/png')) {
     throw new Error('Le PNG source est indisponible.');
   }
   const original = await response.blob();
-  if (format.id === (planche.masterFormat ?? '8k') || format.id === '21-9') return original;
+  if (format.id === (planche.masterFormat ?? '8k') || (format.id === '21-9' && panoramaSource)) return original;
 
   const objectUrl = URL.createObjectURL(original);
   try {
@@ -193,7 +196,7 @@ function downloadControls(planche) {
   function updateDownload() {
     refreshScreenOption(select);
     const format = selectedFormat();
-    link.href = format.panorama ? remotePanoramas[planche.id] : original;
+    link.href = (format.panorama && remotePanoramas[planche.id]) || original;
     link.download = downloadName(planche, format);
     return format;
   }
@@ -252,7 +255,7 @@ for (const planche of planches) {
   preview.className = 'card-preview';
   preview.dataset.planche = planche.id;
   preview.setAttribute('aria-label', 'Voir l’aperçu — ' + planche.titre);
-  const thumbnail = new Image(2048, 1152);
+  const thumbnail = new Image(1920, 1080);
   thumbnail.src = path(planche);
   thumbnail.loading = 'lazy';
   thumbnail.alt = '';
