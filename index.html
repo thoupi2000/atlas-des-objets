@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Télécharge des fonds d’écran tech et jeux vidéo en 16:9 et 21:9 pour PC et téléviseur.">
+<title>Atlas des objets — Fonds d’écran tech et jeux vidéo</title>
+<link rel="stylesheet" href="style.css?v=compteur-visiteurs">
+<script type="module" src="galerie.js?v=galerie-9-par-page"></script>
+</head>
+<body>
+<header class="wrap top" id="haut"><a class="brand" href="#haut"><span class="mark" aria-hidden="true">⌖</span> Atlas des objets</a><a href="#collection">Collection</a></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="titre">
+<div class="intro"><p class="eyebrow">FONDS D’ÉCRAN POUR PC ET TV</p><h1 id="titre">Des fonds d’écran<br><em>tech et jeux vidéo.</em></h1><p>Des planches techniques et des illustrations de jeux vidéo à télécharger en 16:9 et 21:9.</p><a class="cta" href="#collection">Voir les fonds d’écran</a></div>
+<button class="hero-image" data-planche="dualsense" aria-label="Agrandir — Manette DualSense"><img src="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Manette%20DualSense.png" alt="Manette DualSense" width="2048" height="1152"><span>Aperçu · Manette DualSense</span></button>
+</section>
+<section id="collection" aria-labelledby="collection-title">
+<div class="section-head"><h2 id="collection-title" tabindex="-1">Fonds d’écran à télécharger</h2><div class="filters" role="group" aria-label="Filtrer les fonds d’écran"><button aria-pressed="true" data-filter="tout">Tout</button><button aria-pressed="false" data-filter="audio">Audio</button><button aria-pressed="false" data-filter="mobile">Mobile</button><button aria-pressed="false" data-filter="jeu">Manettes</button><button aria-pressed="false" data-filter="gaming">Jeux vidéo</button><button aria-pressed="false" data-filter="console">Consoles</button><button aria-pressed="false" data-filter="auto">Automobile</button></div></div>
+<div class="grid" id="gallery"></div>
+<nav class="pagination" aria-label="Pages de la galerie" hidden>
+<button type="button" id="gallery-prev" aria-controls="gallery">Précédente</button>
+<span id="gallery-page" aria-live="polite"></span>
+<button type="button" id="gallery-next" aria-controls="gallery">Suivante</button>
+</nav>
+<noscript><p>Consulter les fichiers <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Nokia%203310%20Croquis.png?v=profils-alignes-8k">Nokia 3310 · Croquis</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Porsche.png">Porsche</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Sonic.png">Sonic</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Sony%20PS-One%20Slim.png">Sony PS one Slim</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Manette%20DualSense.png">Manette DualSense</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Manette%20Xbox%20One.png">Manette Xbox One</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/iPhone.png">iPhone</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Nokia%203310.png">Nokia 3310</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/AirPods%205.png">AirPods 5 · Planche technique</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/AirPods%205%20croquis.png">AirPods 5 · Croquis coté</a>.</p></noscript>
+</section>
+</main>
+<footer class="wrap"><a class="brand" href="#haut"><span class="mark" aria-hidden="true">⌖</span> Atlas des objets</a><a href="#haut">Retour en haut</a><p class="visitor-count" id="visitor-count" hidden></p></footer>
+<dialog aria-labelledby="planche-title">
+<div class="viewer-head"><h2 id="planche-title"></h2><form method="dialog"><button autofocus>Fermer</button></form></div>
+<div class="viewport" tabindex="0" aria-label="Zone de la planche"><img id="large-image" alt=""></div>
+<div class="viewer-controls"><button id="prev">Précédente</button><button id="next">Suivante</button><button id="zoom" aria-pressed="false">Zoom 2×</button><div id="viewer-download"></div></div>
+</dialog>
+<script type="module" src="visites.js"></script>
+</body>
+</html>
