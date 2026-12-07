@@ -82,7 +82,20 @@ const viewport = dialog.querySelector('.viewport');
 const image = document.querySelector('#large-image');
 const zoom = document.querySelector('#zoom');
 const filters = [...document.querySelectorAll('[data-filter]')];
-const path = ({ id, previewUrl }) => previewUrl ?? ('planches/' + id + '.webp?v=optimise-20261206');
+const path = ({ id, previewUrl }) => {
+  if (!previewUrl) return 'planches/' + id + '.webp?v=optimise-20261206';
+  const key = decodeURIComponent(new URL(previewUrl).pathname.slice(1));
+  return catalogueUrl + 'preview?key=' + encodeURIComponent(key);
+};
+function previewFallback(img, planche, onFallback = () => {}) {
+  img.onerror = () => {
+    img.onerror = null;
+    if (planche.previewUrl) {
+      img.src = planche.previewUrl;
+      onFallback(planche.previewUrl);
+    }
+  };
+}
 
 const hero = document.querySelector('.hero-image');
 const heroStorageKey = 'atlas-preview:last-featured';
@@ -99,6 +112,9 @@ hero.dataset.planche = featured.id;
 hero.setAttribute('aria-label', 'Agrandir — ' + featured.titre);
 const featuredImage = hero.querySelector('img');
 const featuredPath = path(featured);
+previewFallback(featuredImage, featured, url => {
+  hero.closest('.hero').style.setProperty('--hero-wallpaper', `url("${url}")`);
+});
 featuredImage.src = featuredPath;
 hero.closest('.hero').style.setProperty('--hero-wallpaper', `url("${featuredPath}")`);
 featuredImage.alt = featured.titre;
@@ -331,6 +347,7 @@ for (const planche of planches) {
   preview.dataset.planche = planche.id;
   preview.setAttribute('aria-label', 'Voir l’aperçu — ' + planche.titre);
   const thumbnail = new Image(1920, 1080);
+  previewFallback(thumbnail, planche);
   thumbnail.src = path(planche);
   thumbnail.loading = 'lazy';
   thumbnail.alt = '';
@@ -384,6 +401,7 @@ function display(index) {
   const planche = visible[current];
   document.querySelector('#planche-title').textContent = planche.titre;
   image.alt = 'Planche illustrée — ' + planche.titre;
+  previewFallback(image, planche);
   image.src = path(planche);
   document.querySelector('#viewer-download').replaceChildren(downloadControls(planche));
   viewport.classList.remove('zoomed');
