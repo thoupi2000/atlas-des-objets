@@ -34,6 +34,7 @@ const knownIds = {
 const discoveredMasters = {};
 const uploadDates = new Map();
 const discoveredPanoramas = {};
+let catalogueLoaded = false;
 try {
   const response = await fetch(catalogueUrl, { signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error('Catalogue indisponible');
@@ -65,6 +66,7 @@ try {
         previewUrl: r2Url(file.name) });
     }
   }
+  catalogueLoaded = true;
 } catch (error) {
   console.warn('Catalogue Cloudflare : utilisation du catalogue local.', error);
 }
@@ -115,9 +117,9 @@ const formats = [
   { id: '1080p', label: 'Full HD · 1 920 × 1 080', width: 1920, height: 1080 }
 ];
 
-function recommendFormat(screenWidth, screenHeight, ratio, masterFormat = '8k') {
+function recommendFormat(screenWidth, screenHeight, ratio, masterFormat = '8k', hasPanorama = false) {
   const master = formats.find(format => format.id === masterFormat);
-  const available = formats.filter(format => format.panorama || format.height <= master.height);
+  const available = formats.filter(format => format.panorama ? hasPanorama : format.height <= master.height);
   const width = Math.round(screenWidth * ratio);
   const height = Math.round(screenHeight * ratio);
   const matching = available.find(format => format.width === width && format.height === height);
@@ -125,6 +127,7 @@ function recommendFormat(screenWidth, screenHeight, ratio, masterFormat = '8k') 
 
   const aspect = width / height;
   const wide = aspect >= 2.25 && aspect <= 2.45;
+  if (wide && !hasPanorama) return null;
   const standard = Math.abs(aspect / (16 / 9) - 1) <= 0.005;
   if (height > 0 && width <= (wide ? 5120 : master.width) && height <= (wide ? 2160 : master.height) && (standard || wide)) {
     return { id: width + 'x' + height, width, height, panorama: wide };
@@ -136,7 +139,7 @@ function recommendFormat(screenWidth, screenHeight, ratio, masterFormat = '8k') 
 }
 
 function screenFormat(select) {
-  return recommendFormat(window.screen.width, window.screen.height, window.devicePixelRatio || 1, select.dataset.masterFormat);
+  return recommendFormat(window.screen.width, window.screen.height, window.devicePixelRatio || 1, select.dataset.masterFormat, select.dataset.hasPanorama === 'true');
 }
 
 function screenLabel(format) {
@@ -148,19 +151,20 @@ function refreshScreenOption(select) {
   const portrait = window.screen.width < window.screen.height;
   const recommended = portrait ? null : screenFormat(select);
   const label = recommended ? screenLabel(recommended) : '';
-  if (select.dataset.screenLabel === label) return;
+  if (select.dataset.screenLabel === label && select.options.length) return;
 
   const previous = select.value;
   const options = recommended ? [new Option(label, 'screen')] : [];
   const wideGroup = document.createElement('optgroup');
   wideGroup.label = 'Écran large';
   for (const format of [...formats].sort((a, b) => a.width - b.width)) {
+    if (format.panorama && select.dataset.hasPanorama !== 'true') continue;
     if (format.id === recommended?.id || (format.id === '8k' && select.dataset.masterFormat === '4k')) continue;
     const option = new Option(format.label, format.id);
     if (format.panorama) wideGroup.append(option);
     else options.push(option);
   }
-  select.replaceChildren(...options, wideGroup);
+  select.replaceChildren(...options, ...(wideGroup.children.length ? [wideGroup] : []));
   select.dataset.screenLabel = label;
   const fallback = recommended ? 'screen' : '1080p';
   select.value = Array.from(select.options).some(option => option.value === previous) ? previous : fallback;
@@ -204,17 +208,21 @@ const remotePanoramas = {
 };
 
 Object.assign(remoteMasters, discoveredMasters);
+if (catalogueLoaded) {
+  for (const id of Object.keys(remotePanoramas)) delete remotePanoramas[id];
+}
 Object.assign(remotePanoramas, discoveredPanoramas);
 
 async function preparePng(planche, format) {
   const panoramaSource = remotePanoramas[planche.id];
-  const sourceUrl = (format.panorama && panoramaSource) || remoteMasters[planche.id];
+  if (format.panorama && !panoramaSource) throw new Error('Version écran large indisponible.');
+  const sourceUrl = format.panorama ? panoramaSource : remoteMasters[planche.id];
   const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(60000) });
   if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/png')) {
     throw new Error('Le PNG source est indisponible.');
   }
   const original = await response.blob();
-  if (format.id === (planche.masterFormat ?? '8k') || (format.id === '21-9' && panoramaSource)) return original;
+  if (format.id === (planche.masterFormat ?? '8k')) return original;
 
   const objectUrl = URL.createObjectURL(original);
   try {
@@ -239,6 +247,7 @@ function downloadControls(planche) {
   controls.className = 'downloads';
   const select = document.createElement('select');
   select.dataset.masterFormat = planche.masterFormat ?? '8k';
+  select.dataset.hasPanorama = String(Boolean(remotePanoramas[planche.id]));
   select.setAttribute('aria-label', 'Résolution — ' + planche.titre);
   refreshScreenOption(select);
   const link = document.createElement('a');
