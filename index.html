@@ -7,9 +7,26 @@
 <title>Atlas des objets — Fonds d’écran tech et jeux vidéo</title>
 <link rel="stylesheet" href="style.css?v=compteur-visiteurs">
 <script type="module" src="galerie.js?v=galerie-9-par-page"></script>
+<style>
+#back-to-top {
+  position: fixed;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  z-index: 10;
+  padding: .65rem 1rem;
+  border: 1px solid #536780;
+  border-radius: .65rem;
+  background: #101d2c;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#back-to-top:hover { background: #253951; }
+#back-to-top:focus-visible { outline: 2px solid #9ed5ff; outline-offset: 3px; }
+</style>
 </head>
 <body>
-<header class="wrap top" id="haut"><a class="brand" href="#haut"><span class="mark" aria-hidden="true">⌖</span> Atlas des objets</a><a href="#collection">Collection</a></header>
+<header class="wrap top" id="haut" tabindex="-1"><a class="brand" href="#haut"><span class="mark" aria-hidden="true">⌖</span> Atlas des objets</a><a href="#collection">Collection</a></header>
 <main class="wrap">
 <section class="hero" aria-labelledby="titre">
 <div class="intro"><p class="eyebrow">FONDS D’ÉCRAN POUR PC ET TV</p><h1 id="titre">Des fonds d’écran<br><em>tech et jeux vidéo.</em></h1><a class="cta" href="#collection">Voir les fonds d’écran</a></div>
@@ -26,12 +43,31 @@
 <noscript><p>Consulter les fichiers <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Nokia%203310%20Croquis.png?v=profils-alignes-8k">Nokia 3310 · Croquis</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Porsche.png">Porsche</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Sonic.png">Sonic</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Sony%20PS-One%20Slim.png">Sony PS one Slim</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/Manette%20DualSense.png">Manette DualSense</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Manette%20Xbox%20One.png">Manette Xbox One</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/iPhone.png">iPhone</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Nokia%203310.png">Nokia 3310</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/AirPods%205.png">AirPods 5 · Planche technique</a>, <a href="https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/8k/AirPods%205%20croquis.png">AirPods 5 · Croquis coté</a>.</p></noscript>
 </section>
 </main>
-<footer class="wrap"><a class="brand" href="#haut"><span class="mark" aria-hidden="true">⌖</span> Atlas des objets</a><a href="#haut">Retour en haut</a><p class="visitor-count" id="visitor-count" hidden></p></footer>
+<footer class="wrap"><a class="brand" href="#haut"><span class="mark" aria-hidden="true">⌖</span> Atlas des objets</a><a id="back-to-top" href="#haut" hidden>Retour en haut</a><p class="visitor-count" id="visitor-count" hidden></p></footer>
 <dialog aria-labelledby="planche-title">
 <div class="viewer-head"><h2 id="planche-title"></h2><form method="dialog"><button autofocus>Fermer</button></form></div>
 <div class="viewport" tabindex="0" aria-label="Zone de la planche"><img id="large-image" alt=""></div>
 <div class="viewer-controls"><button id="prev">Précédente</button><button id="next">Suivante</button><button id="zoom" aria-pressed="false">Zoom 2×</button><div id="viewer-download"></div></div>
 </dialog>
 <script type="module" src="visites.js"></script>
+<script>
+const backToTop = document.querySelector('#back-to-top');
+const pageHeader = document.querySelector('#haut');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function updateBackToTop() {
+  backToTop.hidden = window.scrollY < 320;
+}
+
+backToTop.addEventListener('click', (event) => {
+  event.preventDefault();
+  pageHeader.focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+});
+
+window.addEventListener('scroll', updateBackToTop, { passive: true });
+window.addEventListener('pageshow', updateBackToTop);
+updateBackToTop();
+</script>
 </body>
 </html>
