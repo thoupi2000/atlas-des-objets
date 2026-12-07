@@ -39,32 +39,35 @@ try {
   const response = await fetch(catalogueUrl, { signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error('Catalogue indisponible');
   const files = await response.json();
-  if (!Array.isArray(files)) throw new Error('Catalogue invalide');
-  const panoramas = new Map();
+  if (!Array.isArray(files) || !files.some(f => typeof f.name === 'string' && /^(8k|Ecran large)\/.+\.png$/i.test(f.name))) throw new Error('Catalogue invalide');
   for (const file of files) {
-    if (typeof file.name !== 'string' || !/^Ecran large\/.+\.png$/i.test(file.name)) continue;
-    panoramas.set(normalizeName(file.name.split('/').pop()), file.name);
-  }
-  for (const file of files) {
-    if (typeof file.name !== 'string' || !/^8k\/.+\.png$/i.test(file.name)) continue;
+    if (typeof file.name !== 'string' || !/^(8k|Ecran large)\/.+\.png$/i.test(file.name)) continue;
+    const wide = /^Ecran large\//i.test(file.name);
     const filename = file.name.split('/').pop();
     const slug = normalizeName(filename);
     if (!slug) continue;
     const id = knownIds[slug] ?? slug;
-    discoveredMasters[id] = r2Url(file.name);
-    uploadDates.set(id, Date.parse(file.uploaded) || 0);
-    const panorama = id === 'croquis' ? files.find(f => f.name === 'Ecran large/AirPods-5.png')?.name : panoramas.get(slug);
-    if (panorama) discoveredPanoramas[id] = r2Url(panorama);
-    if (!planches.some(p => p.id === id)) {
+    (wide ? discoveredPanoramas : discoveredMasters)[id] = r2Url(file.name);
+    uploadDates.set(id, Math.max(uploadDates.get(id) || 0, Date.parse(file.uploaded) || 0));
+    let planche = planches.find(p => p.id === id);
+    if (!planche) {
       const titre = filename.replace(/\.png$/i, '').replace(/[-_]+/g, ' ');
       const categorie = /iphone|nokia|galaxy|pixel|smartphone/i.test(titre) ? 'mobile'
         : /airpods|walkman|casque/i.test(titre) ? 'audio'
         : /manette/i.test(titre) ? 'jeu'
         : /porsche|voiture/i.test(titre) ? 'auto'
         : /playstation|console/i.test(titre) ? 'console' : 'gaming';
-      planches.push({ id, titre: titre.charAt(0).toUpperCase() + titre.slice(1), categorie,
-        previewUrl: r2Url(file.name) });
+      planche = { id, titre: titre.charAt(0).toUpperCase() + titre.slice(1), categorie,
+        previewUrl: r2Url(file.name) };
+      planches.push(planche);
+    } else if (!wide && planche.previewUrl) {
+      planche.previewUrl = r2Url(file.name);
     }
+    if (wide && filename === 'AirPods-5.png') discoveredPanoramas.croquis = r2Url(file.name);
+  }
+  for (let i = planches.length - 1; i >= 0; i--) {
+    const p = planches[i];
+    if (!discoveredMasters[p.id] && !discoveredPanoramas[p.id]) planches.splice(i, 1);
   }
   catalogueLoaded = true;
 } catch (error) {
@@ -117,9 +120,9 @@ const formats = [
   { id: '1080p', label: 'Full HD · 1 920 × 1 080', width: 1920, height: 1080 }
 ];
 
-function recommendFormat(screenWidth, screenHeight, ratio, masterFormat = '8k', hasPanorama = false) {
+function recommendFormat(screenWidth, screenHeight, ratio, masterFormat = '8k', hasPanorama = false, hasMaster = true) {
   const master = formats.find(format => format.id === masterFormat);
-  const available = formats.filter(format => format.panorama ? hasPanorama : format.height <= master.height);
+  const available = formats.filter(format => format.panorama ? hasPanorama : hasMaster && format.height <= master.height);
   const width = Math.round(screenWidth * ratio);
   const height = Math.round(screenHeight * ratio);
   const matching = available.find(format => format.width === width && format.height === height);
@@ -128,6 +131,7 @@ function recommendFormat(screenWidth, screenHeight, ratio, masterFormat = '8k', 
   const aspect = width / height;
   const wide = aspect >= 2.25 && aspect <= 2.45;
   if (wide && !hasPanorama) return null;
+  if (!wide && !hasMaster) return null;
   const standard = Math.abs(aspect / (16 / 9) - 1) <= 0.005;
   if (height > 0 && width <= (wide ? 5120 : master.width) && height <= (wide ? 2160 : master.height) && (standard || wide)) {
     return { id: width + 'x' + height, width, height, panorama: wide };
@@ -135,11 +139,11 @@ function recommendFormat(screenWidth, screenHeight, ratio, masterFormat = '8k', 
 
   return available.filter(format => !format.panorama)
     .find(format => format.width <= Math.max(width, height)
-      && format.height <= Math.min(width, height)) ?? formats.at(-1);
+      && format.height <= Math.min(width, height)) ?? null;
 }
 
 function screenFormat(select) {
-  return recommendFormat(window.screen.width, window.screen.height, window.devicePixelRatio || 1, select.dataset.masterFormat, select.dataset.hasPanorama === 'true');
+  return recommendFormat(window.screen.width, window.screen.height, window.devicePixelRatio || 1, select.dataset.masterFormat, select.dataset.hasPanorama === 'true', select.dataset.hasMaster === 'true');
 }
 
 function screenLabel(format) {
@@ -159,6 +163,7 @@ function refreshScreenOption(select) {
   wideGroup.label = 'Écran large';
   for (const format of [...formats].sort((a, b) => a.width - b.width)) {
     if (format.panorama && select.dataset.hasPanorama !== 'true') continue;
+    if (!format.panorama && select.dataset.hasMaster !== 'true') continue;
     if (format.id === recommended?.id || (format.id === '8k' && select.dataset.masterFormat === '4k')) continue;
     const option = new Option(format.label, format.id);
     if (format.panorama) wideGroup.append(option);
@@ -166,7 +171,7 @@ function refreshScreenOption(select) {
   }
   select.replaceChildren(...options, ...(wideGroup.children.length ? [wideGroup] : []));
   select.dataset.screenLabel = label;
-  const fallback = recommended ? 'screen' : '1080p';
+  const fallback = recommended ? 'screen' : select.options[0]?.value;
   select.value = Array.from(select.options).some(option => option.value === previous) ? previous : fallback;
 }
 
@@ -209,6 +214,7 @@ const remotePanoramas = {
 
 Object.assign(remoteMasters, discoveredMasters);
 if (catalogueLoaded) {
+  for (const id of Object.keys(remoteMasters)) if (!discoveredMasters[id]) delete remoteMasters[id];
   for (const id of Object.keys(remotePanoramas)) delete remotePanoramas[id];
 }
 Object.assign(remotePanoramas, discoveredPanoramas);
@@ -217,12 +223,13 @@ async function preparePng(planche, format) {
   const panoramaSource = remotePanoramas[planche.id];
   if (format.panorama && !panoramaSource) throw new Error('Version écran large indisponible.');
   const sourceUrl = format.panorama ? panoramaSource : remoteMasters[planche.id];
+  if (!sourceUrl) throw new Error('Format indisponible.');
   const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(60000) });
   if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/png')) {
     throw new Error('Le PNG source est indisponible.');
   }
   const original = await response.blob();
-  if (format.id === (planche.masterFormat ?? '8k')) return original;
+
 
   const objectUrl = URL.createObjectURL(original);
   try {
@@ -230,6 +237,7 @@ async function preparePng(planche, format) {
     source.src = objectUrl;
     await source.decode();
     const { width, height } = format;
+    if (source.naturalWidth === width && source.naturalHeight === height) return original;
     return await renderPng(width, height, context => {
       if (format.panorama) {
         drawPanorama(context, source, width, height);
@@ -247,13 +255,14 @@ function downloadControls(planche) {
   controls.className = 'downloads';
   const select = document.createElement('select');
   select.dataset.masterFormat = planche.masterFormat ?? '8k';
+  select.dataset.hasMaster = String(Boolean(remoteMasters[planche.id]));
   select.dataset.hasPanorama = String(Boolean(remotePanoramas[planche.id]));
   select.setAttribute('aria-label', 'Résolution — ' + planche.titre);
   refreshScreenOption(select);
   const link = document.createElement('a');
   link.className = 'download';
   link.textContent = 'Télécharger le fond d’écran';
-  const original = remoteMasters[planche.id];
+  const original = remoteMasters[planche.id] || remotePanoramas[planche.id];
   link.href = original;
   function selectedFormat() {
     return select.value === 'screen' ? screenFormat(select) : formats.find(format => format.id === select.value);
