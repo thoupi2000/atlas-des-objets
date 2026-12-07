@@ -82,18 +82,25 @@ const viewport = dialog.querySelector('.viewport');
 const image = document.querySelector('#large-image');
 const zoom = document.querySelector('#zoom');
 const filters = [...document.querySelectorAll('[data-filter]')];
-const path = ({ id, previewUrl }) => {
-  if (!previewUrl) return 'planches/' + id + '.webp?v=optimise-20261206';
-  const key = decodeURIComponent(new URL(previewUrl).pathname.slice(1));
-  return catalogueUrl + 'preview?key=' + encodeURIComponent(key);
+const previewNames = {
+  'walkman-sony': 'Walkman Sony', 'nokia-croquis': 'Nokia 3310 Croquis',
+  'porsche': 'Porsche', 'nokia-3310': 'Nokia 3310', 'sonic': 'Sonic',
+  'ps-one': 'Sony PS one Slim', 'dualsense': 'Manette DualSense',
+  'xbox': 'Manette Xbox One', 'iphone': 'iPhone', 'airpods': 'AirPods 5',
+  'croquis': 'AirPods 5 croquis'
+};
+const path = planche => {
+  const source = discoveredMasters[planche.id] || planche.previewUrl || discoveredPanoramas[planche.id];
+  const name = source ? decodeURIComponent(new URL(source).pathname.split('/').pop()).replace(/\.png$/i, '') : planche.id;
+  return r2Url('Apercus/8k/' + (previewNames[planche.id] || name) + '.webp');
 };
 function previewFallback(img, planche, onFallback = () => {}) {
   img.onerror = () => {
     img.onerror = null;
-    if (planche.previewUrl) {
-      img.src = planche.previewUrl;
-      onFallback(planche.previewUrl);
-    }
+    if (!previewNames[planche.id]) return;
+    const fallback = 'planches/' + planche.id + '.webp?v=optimise-20261206';
+    img.src = fallback;
+    onFallback(fallback);
   };
 }
 
