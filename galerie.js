@@ -32,6 +32,7 @@ const knownIds = {
   'airpods-5-croquis': 'croquis'
 };
 const discoveredMasters = {};
+const uploadDates = new Map();
 const discoveredPanoramas = {};
 try {
   const response = await fetch(catalogueUrl, { signal: AbortSignal.timeout(5000) });
@@ -50,6 +51,7 @@ try {
     if (!slug) continue;
     const id = knownIds[slug] ?? slug;
     discoveredMasters[id] = r2Url(file.name);
+    uploadDates.set(id, Date.parse(file.uploaded) || 0);
     const panorama = id === 'croquis' ? files.find(f => f.name === 'Ecran large/AirPods-5.png')?.name : panoramas.get(slug);
     if (panorama) discoveredPanoramas[id] = r2Url(panorama);
     if (!planches.some(p => p.id === id)) {
@@ -66,6 +68,8 @@ try {
 } catch (error) {
   console.warn('Catalogue Cloudflare : utilisation du catalogue local.', error);
 }
+
+planches.sort((a, b) => (uploadDates.get(b.id) || 0) - (uploadDates.get(a.id) || 0));
 
 const gallery = document.querySelector('#gallery');
 const dialog = document.querySelector('dialog');
