@@ -17,13 +17,63 @@ const planches = [
   { id: "croquis", nomFichier: "croquis-airpods", titre: "AirPods 5 · Croquis coté", categorie: "audio" }
 ];
 
+
+// Catalogue automatique Cloudflare R2, avec secours sur le catalogue existant.
+const catalogueUrl = 'https://atlas-images.thoupi2000.workers.dev/';
+const r2Base = 'https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/';
+const r2Url = key => r2Base + key.split('/').map(encodeURIComponent).join('/');
+const normalizeName = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const knownIds = {
+  'walkman-sony': 'walkman-sony', 'nokia-3310-croquis': 'nokia-croquis',
+  'porsche': 'porsche', 'nokia-3310': 'nokia-3310', 'sonic': 'sonic',
+  'sony-ps-one-slim': 'ps-one', 'manette-dualsense': 'dualsense',
+  'manette-xbox-one': 'xbox', 'iphone': 'iphone', 'airpods-5': 'airpods',
+  'airpods-5-croquis': 'croquis'
+};
+const discoveredMasters = {};
+const discoveredPanoramas = {};
+try {
+  const response = await fetch(catalogueUrl, { signal: AbortSignal.timeout(5000) });
+  if (!response.ok) throw new Error('Catalogue indisponible');
+  const files = await response.json();
+  if (!Array.isArray(files)) throw new Error('Catalogue invalide');
+  const panoramas = new Map();
+  for (const file of files) {
+    if (typeof file.name !== 'string' || !/^Ecran large\/.+\.png$/i.test(file.name)) continue;
+    panoramas.set(normalizeName(file.name.split('/').pop()), file.name);
+  }
+  for (const file of files) {
+    if (typeof file.name !== 'string' || !/^8k\/.+\.png$/i.test(file.name)) continue;
+    const filename = file.name.split('/').pop();
+    const slug = normalizeName(filename);
+    if (!slug) continue;
+    const id = knownIds[slug] ?? slug;
+    discoveredMasters[id] = r2Url(file.name);
+    const panorama = id === 'croquis' ? files.find(f => f.name === 'Ecran large/AirPods-5.png')?.name : panoramas.get(slug);
+    if (panorama) discoveredPanoramas[id] = r2Url(panorama);
+    if (!planches.some(p => p.id === id)) {
+      const titre = filename.replace(/\.png$/i, '').replace(/[-_]+/g, ' ');
+      const categorie = /iphone|nokia|galaxy|pixel|smartphone/i.test(titre) ? 'mobile'
+        : /airpods|walkman|casque/i.test(titre) ? 'audio'
+        : /manette/i.test(titre) ? 'jeu'
+        : /porsche|voiture/i.test(titre) ? 'auto'
+        : /playstation|console/i.test(titre) ? 'console' : 'gaming';
+      planches.push({ id, titre: titre.charAt(0).toUpperCase() + titre.slice(1), categorie,
+        previewUrl: r2Url(file.name) });
+    }
+  }
+} catch (error) {
+  console.warn('Catalogue Cloudflare : utilisation du catalogue local.', error);
+}
+
 const gallery = document.querySelector('#gallery');
 const dialog = document.querySelector('dialog');
 const viewport = dialog.querySelector('.viewport');
 const image = document.querySelector('#large-image');
 const zoom = document.querySelector('#zoom');
 const filters = [...document.querySelectorAll('[data-filter]')];
-const path = ({ id }) => 'planches/' + id + '.webp?v=optimise-20261206';
+const path = ({ id, previewUrl }) => previewUrl ?? ('planches/' + id + '.webp?v=optimise-20261206');
 
 const hero = document.querySelector('.hero-image');
 const heroStorageKey = 'atlas-preview:last-featured';
@@ -148,6 +198,9 @@ const remotePanoramas = {
   "ps-one": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/Sony%20PS-One%20Slim.png",
   "iphone": "https://pub-2916889a5e2b4feba86217bc09133622.r2.dev/Ecran%20large/iPhone.png"
 };
+
+Object.assign(remoteMasters, discoveredMasters);
+Object.assign(remotePanoramas, discoveredPanoramas);
 
 async function preparePng(planche, format) {
   const panoramaSource = remotePanoramas[planche.id];
