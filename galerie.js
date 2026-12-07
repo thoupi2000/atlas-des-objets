@@ -82,17 +82,7 @@ const viewport = dialog.querySelector('.viewport');
 const image = document.querySelector('#large-image');
 const zoom = document.querySelector('#zoom');
 const filters = [...document.querySelectorAll('[data-filter]')];
-const path = ({ id, previewUrl }) => {
-  const source = discoveredMasters[id] || discoveredPanoramas[id] || previewUrl;
-  if (source && source.startsWith(r2Base)) {
-    const key = decodeURIComponent(new URL(source).pathname.slice(1));
-    const url = new URL('preview', catalogueUrl);
-    url.searchParams.set('key', key);
-    url.searchParams.set('v', String(uploadDates.get(id) || 0));
-    return url.href;
-  }
-  return 'planches/' + id + '.webp?v=optimise-20261206';
-};
+const path = ({ id, previewUrl }) => previewUrl ?? ('planches/' + id + '.webp?v=optimise-20261206');
 
 const hero = document.querySelector('.hero-image');
 const heroStorageKey = 'atlas-preview:last-featured';
