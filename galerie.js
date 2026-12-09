@@ -89,19 +89,36 @@ const previewNames = {
   'xbox': 'Manette Xbox One', 'iphone': 'iPhone', 'airpods': 'AirPods 5',
   'croquis': 'AirPods 5 croquis'
 };
-const path = planche => {
-  const source = discoveredMasters[planche.id] || planche.previewUrl || discoveredPanoramas[planche.id];
-  const name = source ? decodeURIComponent(new URL(source).pathname.split('/').pop()).replace(/\.png$/i, '') : planche.id;
-  return r2Url('Apercus/8k/' + (previewNames[planche.id] || name) + '.webp');
-};
-function previewFallback(img, planche, onFallback = () => {}) {
-  img.onerror = () => {
-    img.onerror = null;
-    if (!previewNames[planche.id]) return;
-    const fallback = 'planches/' + planche.id + '.webp?v=optimise-20261206';
-    img.src = fallback;
-    onFallback(fallback);
-  };
+function previewPath(planche, wide) {
+  const source = (wide ? remotePanoramas : remoteMasters)[planche.id];
+  if (!source) return null;
+  const name = decodeURIComponent(new URL(source).pathname.split('/').pop()).replace(/\.png$/i, '');
+  return r2Url('Apercus/' + (wide ? 'Ecran large/' : '8k/') + name + '.webp');
+}
+function showPreview(img, planche, wide, onChange = () => {}) {
+  const primary = previewPath(planche, wide);
+  const alternate = previewPath(planche, !wide);
+  const local = !catalogueLoaded && previewNames[planche.id] ? 'planches/' + planche.id + '.webp?v=optimise-20261206' : null;
+  const urls = [...new Set([primary, alternate, local].filter(Boolean))];
+  const key = urls.join('|');
+  if (img.dataset.previewKey === key) return;
+  img.dataset.previewKey = key;
+  img.style.objectFit = 'contain';
+  let i = 0;
+  function next() {
+    if (i >= urls.length) { img.onerror = null; return; }
+    const url = urls[i++];
+    const isWide = url === previewPath(planche, true);
+    if (img.closest('.card-preview') || img.closest('.hero-image')) {
+      img.style.aspectRatio = isWide ? '64 / 27' : '16 / 9';
+      img.style.height = 'auto';
+      img.style.width = '100%';
+    }
+    img.src = url;
+    onChange(url);
+  }
+  img.onerror = next;
+  next();
 }
 
 const hero = document.querySelector('.hero-image');
@@ -118,12 +135,6 @@ const featured = candidates[Math.floor(Math.random() * candidates.length)] ?? pl
 hero.dataset.planche = featured.id;
 hero.setAttribute('aria-label', 'Agrandir — ' + featured.titre);
 const featuredImage = hero.querySelector('img');
-const featuredPath = path(featured);
-previewFallback(featuredImage, featured, url => {
-  hero.closest('.hero').style.setProperty('--hero-wallpaper', `url("${url}")`);
-});
-featuredImage.src = featuredPath;
-hero.closest('.hero').style.setProperty('--hero-wallpaper', `url("${featuredPath}")`);
 featuredImage.alt = featured.titre;
 hero.querySelector('span').textContent = 'Aperçu · ' + featured.titre;
 try {
@@ -201,6 +212,7 @@ function refreshScreenOption(select) {
 window.addEventListener('resize', () => {
   for (const select of document.querySelectorAll('.downloads select')) {
     refreshScreenOption(select);
+    select.dispatchEvent(new Event('change'));
   }
 });
 
@@ -242,6 +254,17 @@ if (catalogueLoaded) {
 }
 Object.assign(remotePanoramas, discoveredPanoramas);
 
+function refreshHeroPreview() {
+  const format = recommendFormat(window.screen.width, window.screen.height, window.devicePixelRatio || 1,
+    featured.masterFormat ?? '8k', Boolean(remotePanoramas[featured.id]), Boolean(remoteMasters[featured.id]));
+  showPreview(featuredImage, featured, format?.panorama ?? !remoteMasters[featured.id], url => {
+    hero.closest('.hero').style.setProperty('--hero-wallpaper', `url("${url}")`);
+  });
+}
+refreshHeroPreview();
+window.addEventListener('resize', refreshHeroPreview);
+
+
 async function preparePng(planche, format) {
   const panoramaSource = remotePanoramas[planche.id];
   if (format.panorama && !panoramaSource) throw new Error('Version écran large indisponible.');
@@ -273,7 +296,7 @@ async function preparePng(planche, format) {
   }
 }
 
-function downloadControls(planche) {
+function downloadControls(planche, onFormat = () => {}, initialValue) {
   const controls = document.createElement('div');
   controls.className = 'downloads';
   const select = document.createElement('select');
@@ -282,6 +305,7 @@ function downloadControls(planche) {
   select.dataset.hasPanorama = String(Boolean(remotePanoramas[planche.id]));
   select.setAttribute('aria-label', 'Résolution — ' + planche.titre);
   refreshScreenOption(select);
+  if (initialValue && [...select.options].some(o => o.value === initialValue)) select.value = initialValue;
   const link = document.createElement('a');
   link.className = 'download';
   link.textContent = 'Télécharger le fond d’écran';
@@ -294,6 +318,8 @@ function downloadControls(planche) {
   function updateDownload() {
     refreshScreenOption(select);
     const format = selectedFormat();
+    if (!format) return null;
+    onFormat(format, select.value);
     link.href = (format.panorama && remotePanoramas[planche.id]) || original;
     link.download = downloadName(planche, format);
     return format;
@@ -312,6 +338,7 @@ function downloadControls(planche) {
     }
     const format = updateDownload();
     event.preventDefault();
+    if (!format) return;
     select.disabled = true;
     link.setAttribute('aria-disabled', 'true');
     status.textContent = 'Préparation du PNG…';
@@ -354,8 +381,6 @@ for (const planche of planches) {
   preview.dataset.planche = planche.id;
   preview.setAttribute('aria-label', 'Voir l’aperçu — ' + planche.titre);
   const thumbnail = new Image(1920, 1080);
-  previewFallback(thumbnail, planche);
-  thumbnail.src = path(planche);
   thumbnail.loading = 'lazy';
   thumbnail.alt = '';
   preview.append(thumbnail);
@@ -364,7 +389,10 @@ for (const planche of planches) {
   details.className = 'card-details';
   const label = document.createElement('h3');
   label.textContent = planche.titre;
-  details.append(label, downloadControls(planche));
+  details.append(label, downloadControls(planche, (format, value) => {
+    preview.dataset.format = value;
+    showPreview(thumbnail, planche, Boolean(format.panorama));
+  }));
   card.append(preview, details);
   gallery.append(card);
 }
@@ -403,14 +431,16 @@ for (const filter of filters) {
 
 renderPage();
 
-function display(index) {
+function display(index, initialValue) {
   current = (index + visible.length) % visible.length;
   const planche = visible[current];
   document.querySelector('#planche-title').textContent = planche.titre;
   image.alt = 'Planche illustrée — ' + planche.titre;
-  previewFallback(image, planche);
-  image.src = path(planche);
-  document.querySelector('#viewer-download').replaceChildren(downloadControls(planche));
+  const card = [...gallery.children].find(c => c.dataset.plancheId === planche.id);
+  const value = initialValue ?? card?.querySelector('select')?.value;
+  document.querySelector('#viewer-download').replaceChildren(downloadControls(planche, (format) => {
+    showPreview(image, planche, Boolean(format.panorama));
+  }, value));
   viewport.classList.remove('zoomed');
   viewport.scrollTo(0, 0);
   zoom.setAttribute('aria-pressed', 'false');
@@ -422,7 +452,7 @@ for (const button of document.querySelectorAll('[data-planche]')) {
     if (index < 0) {
       filters[0].click();
     }
-    display(visible.findIndex(planche => planche.id === button.dataset.planche));
+    display(visible.findIndex(planche => planche.id === button.dataset.planche), button.dataset.format ?? 'screen');
     dialog.showModal();
   });
 }
